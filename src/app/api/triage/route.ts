@@ -10,11 +10,12 @@ export async function POST(req: Request) {
     }
 
     // 1. Call Python FastAPI AI Engine
-    const aiRes = await fetch("http://127.0.0.1:8000/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ symptoms, duration, age: Number(age) || 25 }),
-    });
+   const backendUrl = process.env.AI_BACKEND_URL || "http://127.0.0.1:8000";
+const aiRes = await fetch(`${backendUrl}/analyze`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ symptoms, duration, age: Number(age) || 25 }),
+});
 
     if (!aiRes.ok) {
       throw new Error("AI backend failed to respond");
