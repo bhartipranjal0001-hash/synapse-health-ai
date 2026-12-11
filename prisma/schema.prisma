@@ -1,15 +1,49 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+}
+
+model User {
+  id                   String         @id @default(cuid())
+  name                 String
+  email                String         @unique
+  password             String
+  role                 Role           @default(PATIENT)
+  specialty            String?
+  symptomLogs          SymptomLog[]
+  patientVisits        Consultation[] @relation("PatientConsultations")
+  doctorVisits         Consultation[] @relation("DoctorConsultations")
+  createdAt            DateTime       @default(now())
+}
+
+model SymptomLog {
+  id                   String   @id @default(cuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id])
+  symptoms             String
+  aiAssessment         String
+  urgencyLevel         String
+  recommendedSpecialty String
+  createdAt            DateTime @default(now())
+}
+
+model Consultation {
+  id          String   @id @default(cuid())
+  roomId      String   @unique @default(cuid())
+  patientId   String
+  doctorId    String
+  patient     User     @relation("PatientConsultations", fields: [patientId], references: [id])
+  doctor      User     @relation("DoctorConsultations", fields: [doctorId], references: [id])
+  status      String   @default("SCHEDULED")
+  scheduledAt DateTime
+  createdAt   DateTime @default(now())
 }

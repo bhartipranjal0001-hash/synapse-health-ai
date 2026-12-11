@@ -1,69 +1,149 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+
+interface TriageResult {
+  recommendedSpecialty: string;
+  confidence: number;
+  urgencyLevel: "LOW" | "MODERATE" | "HIGH";
+  aiAssessment: string;
+  disclaimer: string;
+  logId: string;
+}
 
 export default function Home() {
+  const [symptoms, setSymptoms] = useState("");
+  const [duration, setDuration] = useState("1-2 days");
+  const [age, setAge] = useState("22");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<TriageResult | null>(null);
+  const [error, setError] = useState("");
+
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setResult(null);
+
+    try {
+      const res = await fetch("/api/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symptoms, duration, age }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong");
+      setResult(data);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error analyzing symptoms");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const urgencyColors = {
+    HIGH: "bg-red-100 text-red-800 border-red-300",
+    MODERATE: "bg-amber-100 text-amber-800 border-amber-300",
+    LOW: "bg-emerald-100 text-emerald-800 border-emerald-300",
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="min-h-screen bg-slate-50 text-slate-900 py-12 px-4">
+      <div className="max-w-3xl mx-auto space-y-8">
+        {/* Header */}
+        <header className="text-center space-y-2">
+          <span className="inline-block px-3 py-1 text-xs font-semibold tracking-wider text-teal-700 uppercase bg-teal-100 rounded-full">
+            Synapse Health AI
+          </span>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            AI-Powered Symptom Checker & Teleconsultation
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-slate-600">
+            Describe your symptoms for preliminary AI triage and connect with a specialist via WebRTC video.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        </header>
+
+        {/* Symptom Input Form */}
+        <form onSubmit={handleAnalyze} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Describe your symptoms
+            </label>
+            <textarea
+              rows={4}
+              required
+              placeholder="e.g., Persistent throbbing headache on one side with mild nausea since yesterday morning..."
+              value={symptoms}
+              onChange={(e) => setSymptoms(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-teal-600 focus:outline-none"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Duration</label>
+              <select
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 p-2.5 text-sm bg-white"
+              >
+                <option value="Less than 24 hours">Less than 24 hours</option>
+                <option value="1-2 days">1–2 days</option>
+                <option value="3-7 days">3–7 days</option>
+                <option value="More than a week">More than a week</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Age</label>
+              <input
+                type="number"
+                min={1}
+                max={120}
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 p-2.5 text-sm"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white font-semibold rounded-xl transition cursor-pointer"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {loading ? "Analyzing Symptoms with AI..." : "Run AI Symptom Assessment"}
+          </button>
+
+          {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
+        </form>
+
+        {/* Triage Result Card */}
+        {result && (
+          <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-xs text-slate-500 uppercase font-semibold">Recommended Specialist</p>
+                <h2 className="text-2xl font-bold text-teal-700">{result.recommendedSpecialty}</h2>
+              </div>
+              <span className={`px-3 py-1 rounded-full text-xs font-bold border ${urgencyColors[result.urgencyLevel]}`}>
+                {result.urgencyLevel} URGENCY ({result.confidence}% match)
+              </span>
+            </div>
+
+            <p className="text-slate-700 leading-relaxed">{result.aiAssessment}</p>
+
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-xs text-slate-400 max-w-md">{result.disclaimer}</p>
+              <a
+                href={`/consult/${result.logId}`}
+                className="inline-flex justify-center items-center px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition"
+              >
+                Start Video Teleconsultation →
+              </a>
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
   );
 }
